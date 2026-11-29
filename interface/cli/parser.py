@@ -282,6 +282,46 @@ def gui():
     raise SystemExit(run_gui(ctx))
 
 
+# ---------- settings ----------
+@cli.group()
+def settings():
+    """Application and Wine settings."""
+
+
+@settings.command("dpi")
+@click.argument("prefix")
+@click.argument("value", required=False, type=int)
+def settings_dpi(prefix, value):
+    """Get or set DPI (LogPixels) for a Wine prefix."""
+    from core.python.dpi_manager import DpiManager
+
+    c = _ctx()
+    dm = DpiManager(config=c["config"], wine_manager=c["wine"])
+    try:
+        if value is None:
+            name, dpi, pct = dm.get_info(prefix)
+            click.echo(f"Prefix: {name}")
+            click.echo(f"Current DPI: {dpi}")
+            click.echo(f"Scaling: {pct}%")
+        else:
+            old_dpi = None
+            try:
+                old_dpi = dm.get_dpi(prefix)
+            except Exception:
+                old_dpi = None
+            new_dpi = dm.set_dpi(prefix, value)
+            click.echo(f"Prefix: {prefix}")
+            if old_dpi is not None:
+                click.echo(f"Previous DPI: {old_dpi} ({dm.scaling_percent(old_dpi)}%)")
+            click.echo(f"New DPI: {new_dpi} ({dm.scaling_percent(new_dpi)}%)")
+            if old_dpi is not None and old_dpi != new_dpi:
+                click.echo("Status: changed")
+            else:
+                click.echo("Status: set")
+    except Exception as e:
+        raise click.ClickException(str(e))
+
+
 def main():
     return cli()
 

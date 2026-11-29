@@ -45,6 +45,8 @@ python3 main.py prefix create myprefix --arch win64
 python3 main.py prefix list
 python3 main.py process list
 python3 main.py app add ~/Downloads/app.exe --name "My App"
+python3 main.py settings dpi default
+python3 main.py settings dpi default 144
 python3 main.py gui   # requires PySide6
 ```
 
