@@ -1,0 +1,15 @@
+{
+    "wine": {
+        "binary": "/usr/bin/wine",
+        "default_prefix": "default",
+        "candidates": []
+    },
+    "applications": [],
+    "prefixes": [
+        {
+            "name": "default",
+            "architecture": "win64",
+            "path": "~/.local/share/exe-loader/prefixes/default"
+        }
+    ]
+}

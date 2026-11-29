@@ -1,0 +1,15 @@
+Source: exe-loader
+Section: utils
+Priority: optional
+Maintainer: EXE Loader Contributors <dev@example.com>
+Build-Depends: debhelper (>= 12)
+Standards-Version: 4.6.0
+
+Package: exe-loader
+Architecture: amd64
+Depends: python3 (>= 3.11), python3-click, wine | wine64
+Recommends: python3-pyside6
+Description: Wine Executable Loader
+ Manage Windows applications on Ubuntu/Debian via Wine.
+ Provides CLI and optional GUI, per-application Wine prefixes,
+ process monitoring, and PE executable validation.
