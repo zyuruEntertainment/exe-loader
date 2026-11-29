@@ -102,6 +102,9 @@ class DpiManager:
         return DEFAULT_DPI
 
     # ---------- write ----------
+    # Additional registry key that Wine's font subsystem consults.
+    FONTS_KEY = r"HKEY_CURRENT_USER\Software\Wine\Fonts"
+
     def set_dpi(self, prefix_name: str, dpi) -> int:
         value = self.validate(dpi)
         pc, path = self._resolve_prefix(prefix_name)
@@ -109,22 +112,29 @@ class DpiManager:
         env = dict(os.environ)
         env["WINEPREFIX"] = str(path)
         env.setdefault("WINEDEBUG", "-all")
-        cmd = [
-            wine, "reg", "add", REG_KEY, "/v", REG_VALUE,
-            "/t", "REG_DWORD", "/d", str(value), "/f",
-        ]
-        try:
-            result = subprocess.run(
-                cmd, env=env, capture_output=True, text=True, timeout=30, check=True,
-            )
-        except subprocess.CalledProcessError as e:
-            raise RuntimeError(
-                f"Failed to set DPI (exit {e.returncode}): "
-                f"{(e.stderr or e.stdout or '').strip()}"
-            )
-        except (subprocess.TimeoutExpired, FileNotFoundError, OSError) as e:
-            raise RuntimeError(f"Failed to set DPI registry: {e}")
+
+        # Write both Desktop and Wine Fonts LogPixels so DPI stays consistent.
+        targets = (REG_KEY, self.FONTS_KEY)
+        for key in targets:
+            cmd = [
+                wine, "reg", "add", key, "/v", REG_VALUE,
+                "/t", "REG_DWORD", "/d", str(value), "/f",
+            ]
+            try:
+                subprocess.run(
+                    cmd, env=env, capture_output=True, text=True, timeout=30, check=True,
+                )
+            except subprocess.CalledProcessError as e:
+                raise RuntimeError(
+                    f"Failed to set DPI in {key} (exit {e.returncode}): "
+                    f"{(e.stderr or e.stdout or '').strip()}"
+                )
+            except (subprocess.TimeoutExpired, FileNotFoundError, OSError) as e:
+                raise RuntimeError(f"Failed to set DPI registry ({key}): {e}")
         return value
+
+    def reset_dpi(self, prefix_name: str) -> int:
+        return self.set_dpi(prefix_name, DEFAULT_DPI)
 
     def get_info(self, prefix_name: str) -> Tuple[str, int, int]:
         pc, _ = self._resolve_prefix(prefix_name)

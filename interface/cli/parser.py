@@ -30,14 +30,50 @@ def cli(ctx):
 
 
 @cli.command()
-def doctor():
-    """Check system, Wine, and native core status."""
+@click.option("--prefix", default=None, help="Prefix to inspect for Wine DPI")
+def doctor(prefix):
+    """Check system, Wine, display, and native core status."""
     c = _ctx()
     native = c["native"]
     click.echo(f"EXE Loader {VERSION}")
     click.echo(f"OS: {native.os_name()}")
     click.echo(f"Kernel: {native.kernel_version()}")
     click.echo(f"Debian-based: {native.is_debian_based()}")
+
+    # Display diagnostics
+    from core.python.display_diagnostics import DisplayDiagnostics
+    from core.python.dpi_manager import DpiManager
+    dm = DpiManager(config=c["config"], wine_manager=c["wine"])
+    dd = DisplayDiagnostics(config=c["config"], wine_manager=c["wine"], dpi_manager=dm)
+    p = prefix or c["config"].config.default_prefix
+    report = dd.full_report(p)
+
+    click.echo("")
+    click.echo("== Display Session ==")
+    for k, v in report["session"].items():
+        click.echo(f"{k}: {v}")
+
+    click.echo("")
+    click.echo("== Display ==")
+    for k, v in report["display"].items():
+        click.echo(f"{k}: {v}")
+
+    click.echo("")
+    click.echo("== GNOME ==")
+    for k, v in report["gnome"].items():
+        click.echo(f"{k}: {v}")
+
+    click.echo("")
+    click.echo("== Wine ==")
+    for k, v in report["wine"].items():
+        click.echo(f"{k}: {v}")
+
+    click.echo("")
+    click.echo("== Fonts ==")
+    for k, v in report["fonts"].items():
+        click.echo(f"{k}: {v}")
+
+    click.echo("")
     wi = c["wine"].detect()
     click.echo(f"Wine installed: {wi.installed}")
     if wi.installed:
